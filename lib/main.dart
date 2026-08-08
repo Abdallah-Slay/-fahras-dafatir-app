@@ -110,6 +110,55 @@ int compareArabic(String a, String b) {
   return normalizeAr(a).compareTo(normalizeAr(b));
 }
 
+// ===================== SORTING =====================
+
+enum SortMode { alphabetical, pageAsc, pageDesc }
+
+String sortModeLabel(SortMode m) {
+  switch (m) {
+    case SortMode.alphabetical:
+      return 'ترتيب أبجدي';
+    case SortMode.pageAsc:
+      return 'رقم الصفحة (تصاعدي)';
+    case SortMode.pageDesc:
+      return 'رقم الصفحة (تنازلي)';
+  }
+}
+
+IconData sortModeIcon(SortMode m) {
+  switch (m) {
+    case SortMode.alphabetical:
+      return Icons.sort_by_alpha;
+    case SortMode.pageAsc:
+      return Icons.arrow_upward;
+    case SortMode.pageDesc:
+      return Icons.arrow_downward;
+  }
+}
+
+int comparePageEntries(NotebookEntry a, NotebookEntry b, bool ascending) {
+  final an = int.tryParse(a.page.trim());
+  final bn = int.tryParse(b.page.trim());
+  if (an == null && bn == null) return 0;
+  if (an == null) return 1; // entries without a page number go last
+  if (bn == null) return -1;
+  return ascending ? an.compareTo(bn) : bn.compareTo(an);
+}
+
+void applySort(List<NotebookEntry> entries, SortMode mode) {
+  switch (mode) {
+    case SortMode.alphabetical:
+      entries.sort((a, b) => compareArabic(a.name, b.name));
+      break;
+    case SortMode.pageAsc:
+      entries.sort((a, b) => comparePageEntries(a, b, true));
+      break;
+    case SortMode.pageDesc:
+      entries.sort((a, b) => comparePageEntries(a, b, false));
+      break;
+  }
+}
+
 // ===================== REPOSITORY (local storage) =====================
 
 class Repository {
@@ -841,6 +890,7 @@ class NotebookPage extends StatefulWidget {
 
 class _NotebookPageState extends State<NotebookPage> {
   String query = '';
+  SortMode sortMode = SortMode.alphabetical;
   final searchCtrl = TextEditingController();
   final nameCtrl = TextEditingController();
   final pageCtrl = TextEditingController();
@@ -870,12 +920,38 @@ class _NotebookPageState extends State<NotebookPage> {
       final nq = normalizeAr(query);
       entries = entries.where((e) => normalizeAr(e.name).contains(nq)).toList();
     }
-    entries = [...entries]..sort((a, b) => compareArabic(a.name, b.name));
+    entries = [...entries];
+    applySort(entries, sortMode);
 
     return Scaffold(
         appBar: AppBar(
           title: Text(nb.name),
           actions: [
+            PopupMenuButton<SortMode>(
+              tooltip: 'ترتيب حسب',
+              icon: Icon(sortModeIcon(sortMode)),
+              onSelected: (v) => setState(() => sortMode = v),
+              itemBuilder: (ctx) => SortMode.values
+                  .map((m) => PopupMenuItem(
+                        value: m,
+                        child: Row(
+                          children: [
+                            Icon(sortModeIcon(m),
+                                size: 18,
+                                color: m == sortMode
+                                    ? const Color(0xFF8B2E3A)
+                                    : Colors.black54),
+                            const SizedBox(width: 10),
+                            Text(sortModeLabel(m),
+                                style: TextStyle(
+                                    fontWeight: m == sortMode
+                                        ? FontWeight.bold
+                                        : FontWeight.normal)),
+                          ],
+                        ),
+                      ))
+                  .toList(),
+            ),
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'rename') _renameNotebook(context, nb);
@@ -970,7 +1046,7 @@ class _NotebookPageState extends State<NotebookPage> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '${entries.length} ${query.isNotEmpty ? 'نتيجة' : 'اسم مرتب أبجديًا'}',
+                    '${entries.length} ${query.isNotEmpty ? 'نتيجة' : 'اسم — ${sortModeLabel(sortMode)}'}',
                     style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
