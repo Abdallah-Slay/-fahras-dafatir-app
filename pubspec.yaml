@@ -1,0 +1,23 @@
+name: fahras_dafatir
+description: "فهرس الدفاتر - أرشيف أسماء ودفاتر مقاسات مع أرقام صفحات"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  path_provider: ^2.1.1
+  share_plus: ^7.2.1
+  file_picker: ^6.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/notebooks_data.json
